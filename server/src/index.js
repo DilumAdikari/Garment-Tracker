@@ -20,7 +20,7 @@ const allowedOrigins = [
   process.env.CLIENT_URL?.trim().replace(/\/$/, ''),
 ].filter(Boolean);
 
-// CORS & Preflight OPTIONS handler (Express 4 & 5 දෙකටම 100% වැඩ කරයි)
+
 app.use((req, res, next) => {
   const origin = req.headers.origin;
   if (allowedOrigins.includes(origin)) {
