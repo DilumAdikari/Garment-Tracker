@@ -15,17 +15,40 @@ if (!process.env.JWT_SECRET) {
 
 const app = express();
 
-app.use(helmet());
+
+const allowedOrigins = [
+  'https://garment-tracker-bs44.vercel.app',
+  'http://localhost:5173',
+  process.env.CLIENT_URL?.trim().replace(/\/$/, ''),
+].filter(Boolean);
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions)); 
+
+
 app.use(
-  cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
-    credentials: true,
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
   })
 );
+
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
-
+// 3. DB connection middleware
 app.use(async (_req, _res, next) => {
   try {
     await connectDB();
@@ -43,7 +66,6 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-
 if (process.env.NODE_ENV !== 'production') {
   connectDB()
     .then(() => {
@@ -54,6 +76,5 @@ if (process.env.NODE_ENV !== 'production') {
       process.exit(1);
     });
 }
-
 
 module.exports = app;
